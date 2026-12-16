@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src 'self' file: blob: data:; img-src 'self' data: blob: file:; style-src 'self' 'unsafe-inline'; script-src 'self';" />
+  <title>MidiaPlayer</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="page-loader" class="page-loader" aria-hidden="true">
+    <div class="page-loader-card">
+      <div class="page-loader-ring"></div>
+      <span id="page-loader-label" class="page-loader-label">Carregando...</span>
+    </div>
+  </div>
+
+  <div id="player-view">
+    <header class="titlebar player-titlebar">
+      <div class="titlebar-brand">
+        <span class="brand-dot"></span>
+        <span class="brand-text">MidiaPlayer</span>
+      </div>
+    </header>
+
+    <main class="layout player-layout">
+      <aside id="sidebar" class="sidebar hidden">
+        <div class="sidebar-header">
+          <span class="sidebar-title">EXPLORER</span>
+          <div class="sidebar-header-right">
+            <span id="playlist-count" class="badge">0</span>
+            <button id="btn-close-sidebar" class="sidebar-close-btn" title="Fechar Explorer" aria-label="Fechar Explorer">
+              <span data-icon="close" data-size="14"></span>
+            </button>
+          </div>
+        </div>
+        <div id="playlist" class="tree-panel"></div>
+      </aside>
+
+      <section class="player-area">
+        <div id="drop-zone" class="drop-zone">
+          <video id="video" playsinline preload="metadata"></video>
+          <div id="welcome" class="welcome">
+            <div class="welcome-icon" data-icon="film" data-size="48"></div>
+            <h1>Arraste vídeos aqui</h1>
+            <p>ou use o menu no canto inferior direito para abrir seus arquivos</p>
+          </div>
+          <div id="loading" class="loading hidden">
+            <div class="spinner"></div>
+            <span class="loading-label">Carregando mídia...</span>
+          </div>
+          <div id="player-error" class="player-error hidden">
+            <div class="error-icon" data-icon="alertTriangle" data-size="32"></div>
+            <p id="player-error-text">Não foi possível reproduzir este vídeo.</p>
+            <button id="btn-error-open-editor" class="btn btn-sm btn-primary">Abrir no Editor</button>
+          </div>
+        </div>
+
+        <!-- Floating Player Controls -->
+        <div id="controls" class="controls">
+          <div class="progress-row">
+            <span id="time-current" class="time">0:00</span>
+            <div id="progress-bar" class="progress-bar">
+              <div id="progress-buffer" class="progress-buffer"></div>
+              <div id="progress-fill" class="progress-fill"></div>
+              <div id="progress-thumb" class="progress-thumb"></div>
+              <div id="progress-hover-time" class="progress-hover-time hidden">0:00</div>
+            </div>
+            <span id="time-duration" class="time">0:00</span>
+          </div>
+          <div class="controls-row">
+            <div class="controls-left">
+              <button id="btn-prev" class="ctrl-btn" title="Vídeo anterior / Reiniciar" aria-label="Vídeo anterior">
+                <span data-icon="previous" data-size="18"></span>
+              </button>
+              <button id="btn-play" class="ctrl-btn ctrl-btn-lg" title="Reproduzir / Pausar" aria-label="Reproduzir ou pausar">
+                <span id="icon-play" data-icon="play" data-size="18"></span>
+                <span id="icon-pause" class="hidden" data-icon="pause" data-size="18"></span>
+              </button>
+              <button id="btn-next" class="ctrl-btn" title="Próximo vídeo" aria-label="Próximo vídeo">
+                <span data-icon="next" data-size="18"></span>
+              </button>
+
+              <div class="volume-control-wrap">
+                <button id="btn-mute" class="ctrl-btn ctrl-btn-sm" title="Mudo / Volume" aria-label="Alternar mudo">
+                  <span data-icon="volumeHigh" data-size="18"></span>
+                </button>
+                <input id="volume-slider" type="range" min="0" max="100" value="80" class="volume-slider" title="Volume" />
+              </div>
+            </div>
+
+            <div class="controls-center">
+              <span id="now-playing" class="now-playing-title"></span>
+            </div>
+
+            <div class="controls-right">
+              <button id="btn-playlist" class="ctrl-btn" title="Alternar Explorer de Arquivos" aria-label="Alternar Explorer">
+                <span data-icon="folder" data-size="18"></span>
+              </button>
+              <button id="btn-fullscreen" class="ctrl-btn" title="Tela Cheia (F11)" aria-label="Tela cheia">
+                <span data-icon="fullscreen" data-size="18"></span>
+              </button>
+
+              <!-- Menu Button & Popup Menu -->
+              <div class="player-menu-container">
+                <button id="btn-player-menu" class="ctrl-btn btn-player-menu" title="Menu de Opções" aria-label="Menu de Opções">
+                  <span class="menu-btn-icon" data-icon="menu" data-size="18"></span>
+                </button>
+                <div id="player-menu-popup" class="player-menu-popup hidden">
+                  <div class="player-menu-header">Menu Principal</div>
+                  <button id="menu-opt-open-video" class="player-menu-item">
+                    <span class="menu-item-icon" data-icon="video" data-size="16"></span>
+                    <span class="menu-item-text">Abrir vídeo</span>
+                  </button>
+                  <button id="menu-opt-open-folder" class="player-menu-item">
+                    <span class="menu-item-icon" data-icon="folderOpen" data-size="16"></span>
+                    <span class="menu-item-text">Abrir pasta</span>
+                  </button>
+                  <button id="menu-opt-editor" class="player-menu-item">
+                    <span class="menu-item-icon" data-icon="scissors" data-size="16"></span>
+                    <span class="menu-item-text">Editor</span>
+                  </button>
+                  <button id="menu-opt-setup" class="player-menu-item">
+                    <span class="menu-item-icon" data-icon="settings" data-size="16"></span>
+                    <span class="menu-item-text">Configuração</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="editor-view" class="hidden">
+    <header class="titlebar editor-header">
+      <div class="editor-header-left">
+        <button id="editor-back" class="btn" title="Voltar ao Player">
+          <span data-icon="arrowLeft" data-size="15"></span>
+          <span>Voltar</span>
+        </button>
+        <span class="editor-title">Editor Profissional</span>
+        <span id="editor-project-badge" class="badge">Ativo</span>
+      </div>
+      <div class="editor-header-center">
+        <span id="editor-timecode-display" class="editor-timecode-chip">00:00 / 00:00</span>
+      </div>
+      <div class="editor-header-right">
+        <button id="btn-undo" class="btn btn-sm btn-icon-only" title="Desfazer ação (Ctrl+Z)" aria-label="Desfazer ação">
+          <span data-icon="undo" data-size="16"></span>
+        </button>
+        <button id="editor-save-btn" class="btn btn-primary" title="Salvar ou exportar vídeo">
+          <span data-icon="save" data-size="15"></span>
+          <span>Exportar</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="editor-layout">
+      <!-- ─── TOP SECTION: 3-PANEL WORKSPACE ─────────────── -->
+      <section class="editor-workspace">
+
+        <!-- PAINEL ESQUERDA: Mídia da Pasta / Arquivos Carregados -->
+        <aside class="editor-panel editor-media-panel" id="editor-media-panel">
+          <div class="editor-panel-header">
+            <div class="panel-title-wrap">
+              <span class="panel-icon" data-icon="folder" data-size="14"></span>
+              <h3>Mídia do Projeto</h3>
+              <span id="editor-media-count" class="badge">0</span>
+            </div>
+            <div class="panel-actions">
+              <button id="btn-editor-open-files" class="btn-icon btn-icon-only" title="Importar arquivos de vídeo/áudio" aria-label="Importar mídia">
+                <span data-icon="filePlus" data-size="15"></span>
+              </button>
+              <button id="btn-editor-open-folder" class="btn-icon btn-icon-only" title="Abrir pasta de vídeos" aria-label="Abrir pasta">
+                <span data-icon="folderOpen" data-size="15"></span>
+              </button>
+            </div>
+          </div>
+          <div class="editor-media-body" id="editor-media-body">
+            <div id="editor-media-empty" class="editor-media-empty">
+              <div class="empty-icon" data-icon="film" data-size="28"></div>
+              <p>Nenhuma mídia na biblioteca</p>
+              <small>Abra uma pasta ou importe vídeos</small>
+            </div>
+            <div id="editor-media-list" class="editor-media-list"></div>
+          </div>
+        </aside>
+
+        <!-- PAINEL CENTRO: Video Preview Monitor -->
+        <div class="editor-panel editor-preview-panel">
+          <div class="editor-preview-box">
+            <video id="editor-video" playsinline preload="metadata"></video>
+            <div id="editor-fade-overlay" class="fade-overlay"></div>
+            <div id="editor-slowmo-badge" class="slowmo-badge hidden">
+              <span data-icon="gauge" data-size="12"></span>
+              <span>SLOW MOTION</span>
+              <span id="slowmo-val">0.50×</span>
+            </div>
+            <audio id="editor-audio" class="hidden"></audio>
+            <audio id="editor-video-audio" class="hidden"></audio>
+          </div>
+          <!-- Preview Transport Controls -->
+          <div class="preview-transport-bar">
+            <div class="transport-left">
+              <button id="btn-start" class="ctrl-btn-mini" title="Ir ao início (0:00)" aria-label="Ir ao início">
+                <span data-icon="previous" data-size="14"></span>
+              </button>
+              <button id="btn-preview" class="ctrl-btn-mini ctrl-btn-play" title="Play / Continuar" aria-label="Reproduzir preview">
+                <span data-icon="play" data-size="14"></span>
+              </button>
+              <button id="btn-pause" class="ctrl-btn-mini" title="Pausar" aria-label="Pausar preview">
+                <span data-icon="pause" data-size="14"></span>
+              </button>
+              <span class="preview-time-badge" id="preview-current-time">0:00</span>
+            </div>
+            <div class="preview-transport-spacer"></div>
+            <div class="transport-right">
+              <div class="mini-slider-item" title="Volume do Preview">
+                <span class="mini-lbl" data-icon="volumeHigh" data-size="14"></span>
+                <input id="preview-vol" type="range" min="0" max="100" value="80" class="mini-range" />
+                <span id="preview-vol-val" class="mini-val">80%</span>
+              </div>
+              <button id="btn-preview-fullscreen" class="ctrl-btn-mini" title="Tela cheia do preview" aria-label="Tela cheia do preview">
+                <span data-icon="fullscreen" data-size="15"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAINEL DIREITA: Animações, Efeitos & Ajustes -->
+        <aside class="editor-panel editor-inspector-panel" id="editor-inspector-panel">
+          <div class="editor-panel-header">
+            <div class="panel-title-wrap">
+              <span class="panel-icon" data-icon="sparkles" data-size="14"></span>
+              <h3>Animação & Efeitos</h3>
+            </div>
+            <span id="inspector-clip-badge" class="badge-accent">Nenhum</span>
+          </div>
+
+          <div class="editor-inspector-body">
+            <!-- Seção de Animações / Fade / Zoom -->
+            <div class="inspector-card" id="anim-table-panel">
+              <div class="inspector-card-header">
+                <span class="inspector-card-title">
+                  <span data-icon="sparkles" data-size="13"></span>
+                  <span>Transições & Fade</span>
+                </span>
+                <button id="btn-fade-link" class="btn btn-sm btn-tool btn-icon-only hidden" title="Alternar vinculação de Fade In e Fade Out" aria-label="Alternar vinculação de Fade">
+                  <span data-icon="link" data-size="14"></span>
+                </button>
+              </div>
+
+              <div class="anim-row" id="row-fade-in">
+                <div class="anim-info">
+                  <span class="anim-name">
+                    <span data-icon="fadeIn" data-size="13"></span>
+                    <span>Fade In (Início)</span>
+                  </span>
+                  <span class="anim-desc">Escurece o início</span>
+                </div>
+                <div class="anim-ctrls">
+                  <button id="btn-toggle-fade-in" class="btn btn-sm btn-tool">Adicionar</button>
+                </div>
+              </div>
+
+              <div class="anim-row" id="row-fade-out">
+                <div class="anim-info">
+                  <span class="anim-name">
+                    <span data-icon="fadeOut" data-size="13"></span>
+                    <span>Fade Out (Fim)</span>
+                  </span>
+                  <span class="anim-desc">Escurece o final</span>
+                </div>
+                <div class="anim-ctrls">
+                  <button id="btn-toggle-fade-out" class="btn btn-sm btn-tool">Adicionar</button>
+                </div>
+              </div>
+
+              <div class="anim-row" id="row-zoom-anim">
+                <div class="anim-info">
+                  <span class="anim-name">
+                    <span data-icon="zoomIn" data-size="13"></span>
+                    <span>Zoom Rápido (+ e -)</span>
+                  </span>
+                  <span class="anim-desc">Efeito punch zoom dinâmico</span>
+                </div>
+                <div class="anim-ctrls">
+                  <button id="btn-toggle-zoom" class="btn btn-sm btn-tool">Aplicar</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Seção de Ajustes Rápidos: Velocidade & Mix -->
+            <div class="inspector-card">
+              <div class="inspector-card-header">
+                <span class="inspector-card-title">
+                  <span data-icon="sliders" data-size="13"></span>
+                  <span>Velocidade & Mix</span>
+                </span>
+              </div>
+              <div class="inspector-field">
+                <div class="field-label-row">
+                  <span class="field-label-icon">
+                    <span data-icon="gauge" data-size="13"></span>
+                    <span>Velocidade</span>
+                  </span>
+                  <span id="speed-lbl" class="badge-value">1.0×</span>
+                </div>
+                <input id="editor-speed" type="range" min="10" max="200" step="5" value="100" class="inspector-range" />
+              </div>
+              <div class="inspector-field">
+                <div class="field-label-row">
+                  <span class="field-label-icon">
+                    <span data-icon="volumeHigh" data-size="13"></span>
+                    <span>Mix Volume Exportação</span>
+                  </span>
+                  <span id="export-vid-val" class="badge-value">100%</span>
+                </div>
+                <input id="export-vid-vol" type="range" min="0" max="200" value="100" class="inspector-range" />
+              </div>
+            </div>
+          </div>
+        </aside>
+
+      </section>
+
+      <!-- ─── MIDDLE TOOLBAR: OPÇÕES, CORTE, SEPARAR, CLIPBOARD ────────── -->
+      <section class="editor-middle-toolbar">
+        <div class="toolbar-section toolbar-tools" id="toolbar-ctx-group">
+          <button id="btn-cut" class="btn btn-sm btn-tool btn-icon-only ctx-btn" title="Cortar no playhead (Tecla S)" aria-label="Cortar">
+            <span data-icon="scissors" data-size="16"></span>
+          </button>
+          <button id="btn-split-audio" class="btn btn-sm btn-tool btn-icon-only ctx-btn" title="Separar áudio do vídeo selecionado em faixa dedicada" aria-label="Separar áudio">
+            <span data-icon="splitAudio" data-size="16"></span>
+          </button>
+          <button id="btn-delete-clip" class="btn btn-sm btn-tool btn-danger btn-icon-only ctx-btn" title="Excluir item selecionado (Del)" aria-label="Deletar">
+            <span data-icon="trash" data-size="16"></span>
+          </button>
+          <button id="btn-copy-clip" class="btn btn-sm btn-tool btn-icon-only" title="Copiar clipe selecionado (Ctrl+C)" aria-label="Copiar">
+            <span data-icon="copy" data-size="16"></span>
+          </button>
+          <button id="btn-paste-clip" class="btn btn-sm btn-tool btn-icon-only" title="Colar clipe (Ctrl+V)" aria-label="Colar">
+            <span data-icon="paste" data-size="16"></span>
+          </button>
+          <button id="btn-anim-table" class="btn btn-sm btn-tool btn-icon-only ctx-btn hidden" title="Animações" aria-label="Animações">
+            <span data-icon="sparkles" data-size="16"></span>
+          </button>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <div class="toolbar-section toolbar-adders">
+          <button id="btn-add-video-top" class="btn btn-sm btn-tool btn-video-add" title="Adicionar novo vídeo à timeline">
+            <span data-icon="videoPlus" data-size="15"></span>
+            <span>Vídeo</span>
+          </button>
+          <button id="btn-add-mp3" class="btn btn-sm btn-tool btn-mp3-add" title="Adicionar música ou áudio MP3 na faixa MP3">
+            <span data-icon="music" data-size="15"></span>
+            <span>MP3</span>
+          </button>
+        </div>
+
+        <div class="toolbar-spacer"></div>
+
+        <div class="toolbar-section toolbar-zoom">
+          <button id="btn-zoom-out" class="btn-icon-sm btn-icon-only" title="Reduzir zoom da timeline" aria-label="Reduzir zoom">
+            <span data-icon="zoomOut" data-size="15"></span>
+          </button>
+          <span id="zoom-level-text" class="zoom-level-label">100%</span>
+          <button id="btn-zoom-in" class="btn-icon-sm btn-icon-only" title="Aumentar zoom da timeline" aria-label="Aumentar zoom">
+            <span data-icon="zoomIn" data-size="15"></span>
+          </button>
+        </div>
+
+        <!-- Hidden compat elements -->
+        <input id="preview-mp3-vol" type="hidden" value="80" />
+        <span id="preview-mp3-val" style="display:none">80%</span>
+        <input id="export-mp3-vol" type="hidden" value="100" />
+        <span id="export-mp3-val" style="display:none">100%</span>
+        <button id="anim-close-btn" style="display:none"></button>
+        <select id="clip-fade-select" style="display:none"><option value="none">Nenhum</option></select>
+        <select id="audio-fade-select" style="display:none"><option value="none">Nenhum</option></select>
+      </section>
+
+      <!-- ─── BOTTOM SECTION: TIMELINE MULTITRACK PROFISSIONAL ─────────── -->
+      <section class="editor-timeline-section">
+        <div class="multitrack">
+
+          <!-- LADO ESQUERDO: TRACK HEADERS (OPÇÕES DE FAIXA) -->
+          <div class="track-headers-column" id="track-headers-column">
+
+            <!-- Header Régua -->
+            <div class="track-header-ruler-space">
+              <span class="track-header-title-main">FAIXAS</span>
+            </div>
+
+            <div class="track-headers-list" id="track-labels">
+
+              <!-- Faixa MP3 Header (A2) -->
+              <div class="track-header-box track-header-mp3 hidden" data-track="mp3">
+                <div class="track-header-info">
+                  <span class="track-badge badge-mp3">A2</span>
+                  <span class="track-name">Música MP3</span>
+                </div>
+                <div class="track-header-actions">
+                  <button class="th-btn th-mute" id="th-mute-mp3" title="Mudo / Ativar som" aria-label="Mudo MP3">
+                    <span data-icon="volumeHigh" data-size="13"></span>
+                  </button>
+                  <button class="th-btn th-lock" id="th-lock-mp3" title="Bloquear / Desbloquear" aria-label="Bloquear MP3">
+                    <span data-icon="unlock" data-size="13"></span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Faixa Áudio Separado Header (A1) -->
+              <div class="track-header-box track-header-audio hidden" data-track="audio">
+                <div class="track-header-info">
+                  <span class="track-badge badge-audio">A1</span>
+                  <span class="track-name">Áudio Vídeo</span>
+                </div>
+                <div class="track-header-actions">
+                  <button class="th-btn th-mute" id="th-mute-audio" title="Mudo / Ativar som" aria-label="Mudo Áudio">
+                    <span data-icon="volumeHigh" data-size="13"></span>
+                  </button>
+                  <button class="th-btn th-lock" id="th-lock-audio" title="Bloquear / Desbloquear" aria-label="Bloquear Áudio">
+                    <span data-icon="unlock" data-size="13"></span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Faixa Fade / Efeitos Header (FX) -->
+              <div class="track-header-box track-header-fade hidden" data-track="fade">
+                <div class="track-header-info">
+                  <span class="track-badge badge-fade">FX</span>
+                  <span class="track-name">Efeito Fade</span>
+                </div>
+                <div class="track-header-actions">
+                  <span class="th-fx-pill">
+                    <span data-icon="sparkles" data-size="11"></span>
+                    <span>FX</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Faixa Vídeo Header (V1) -->
+              <div class="track-header-box track-header-video" data-track="video">
+                <div class="track-header-info">
+                  <span class="track-badge badge-video">V1</span>
+                  <span class="track-name">Vídeo Principal</span>
+                </div>
+                <div class="track-header-actions">
+                  <button class="th-btn th-mute" id="th-mute-video" title="Mudo / Ativar som do vídeo" aria-label="Mudo Vídeo">
+                    <span data-icon="volumeHigh" data-size="13"></span>
+                  </button>
+                  <button class="th-btn th-lock" id="th-lock-video" title="Bloquear / Desbloquear" aria-label="Bloquear Vídeo">
+                    <span data-icon="unlock" data-size="13"></span>
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- LADO DIREITO: FAIXAS DA TIMELINE COM SCROLL E PLAYHEAD -->
+          <div id="tracks-scroll" class="tracks-scroll">
+            <!-- Régua de tempo -->
+            <div id="timeline-ruler" class="timeline-ruler"></div>
+
+            <div id="tracks-wrap" class="tracks-wrap">
+
+              <!-- Faixa MP3 (A2) -->
+              <div id="track-mp3" class="track lane-mp3 track-hidden" data-lane="mp3">
+                <button id="lane-add-mp3" class="lane-add-btn" title="Adicionar música ou áudio MP3" aria-label="Adicionar MP3">
+                  <span data-icon="plus" data-size="14"></span>
+                </button>
+                <div id="playhead-mp3" class="playhead"></div>
+              </div>
+
+              <!-- Faixa Áudio Separado (A1) -->
+              <div id="track-audio" class="track lane-audio track-hidden" data-lane="audio">
+                <button id="lane-add-audio" class="lane-add-btn" title="Adicionar áudio" aria-label="Adicionar áudio">
+                  <span data-icon="plus" data-size="14"></span>
+                </button>
+                <div id="playhead-audio" class="playhead"></div>
+              </div>
+
+              <!-- Faixa Fade/Animação (FX) -->
+              <div id="track-fade" class="track lane-fade track-hidden" data-lane="fade">
+                <div id="playhead-fade" class="playhead"></div>
+              </div>
+
+              <!-- Faixa Vídeo (V1) -->
+              <div id="track-video" class="track lane-video" data-lane="video">
+                <button id="lane-add-video" class="lane-add-btn" title="Adicionar vídeo à compilação" aria-label="Adicionar vídeo">
+                  <span data-icon="plus" data-size="14"></span>
+                </button>
+                <div id="playhead-video" class="playhead"></div>
+              </div>
+
+            </div>
+
+            <div class="track-times"><span id="tl-start">0:00</span><span id="tl-end">0:00</span></div>
+          </div>
+        </div>
+
+        <p id="editor-info" class="editor-info"></p>
+      </section>
+    </main>
+  </div>
+
+  <div id="setup-panel" class="modal-overlay hidden">
+    <div class="modal setup-modal">
+      <div class="modal-header"><h2>Configuração</h2></div>
+      <div class="modal-body">
+        <div class="setup-option"><div><h3>Área de Trabalho</h3><p>Copiar atalho</p></div><label class="toggle"><input type="checkbox" id="setup-copy-desktop" /><span class="toggle-slider"></span></label></div>
+        <div class="setup-option"><div><h3>Player padrão</h3><p>Abrir vídeos no MidiaPlayer</p></div><label class="toggle"><input type="checkbox" id="setup-default-player" /><span class="toggle-slider"></span></label></div>
+      </div>
+      <div class="modal-footer"><button id="setup-skip" class="btn">Pular</button><button id="setup-confirm" class="btn btn-primary">Confirmar</button></div>
+    </div>
+  </div>
+
+  <div id="export-panel" class="modal-overlay hidden">
+    <div class="modal export-modal">
+      <div class="modal-header">
+        <h2>Salvar vídeo</h2>
+        <button id="export-close" class="modal-close" aria-label="Fechar">
+          <span data-icon="close" data-size="16"></span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <video id="export-preview" class="export-vid" playsinline></video>
+        <select id="export-resolution" class="select"><option value="original">Original</option><option value="1080p">1080p</option><option value="720p">720p</option><option value="480p">480p</option><option value="360p">360p</option></select>
+        <div class="export-info-box">
+          <div class="info-row"><span>Duração:</span><strong id="export-duration">—</strong></div>
+          <div class="info-row"><span>Resolução:</span><strong id="export-res-info">—</strong></div>
+          <div class="info-row"><span>Tamanho:</span><strong id="export-size">—</strong></div>
+          <div class="info-row"><span>Modo:</span><strong id="export-mode">—</strong></div>
+        </div>
+        <div class="path-picker"><input id="export-path" class="input" readonly placeholder="Caminho..." /><button id="export-browse" class="btn">Procurar</button></div>
+        <div id="export-progress-wrap" class="export-progress hidden"><div class="export-progress-bar"><div id="export-progress-fill"></div></div><span id="export-progress-text"></span></div>
+      </div>
+      <div class="modal-footer"><button id="export-cancel" class="btn">Cancelar</button><button id="export-save" class="btn btn-primary">Salvar</button></div>
+    </div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
